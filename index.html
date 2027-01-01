@@ -32,7 +32,26 @@
         <a href="#experience">Experience</a>
         <a href="#skills">Skills</a>
         <a href="#education">Education</a>
-        <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" target="_blank" rel="noopener noreferrer" data-open-resume>Resume</a>
+        <div class="nav-resume-group">
+          <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" class="nav-resume-trigger" data-open-resume>Resume</a>
+          <div class="resume-hover-menu" role="menu" aria-label="Resume actions">
+            <button type="button" class="resume-hover-action" data-open-resume role="menuitem" title="View Resume Full Screen">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>View</span>
+            </button>
+            <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="resume-hover-action" role="menuitem" title="Download Resume PDF">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download</span>
+            </a>
+          </div>
+        </div>
         <a href="#contact" class="nav-cta">Contact</a>
       </nav>
       <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
@@ -48,7 +67,26 @@
       <a href="#experience">Experience</a>
       <a href="#skills">Skills</a>
       <a href="#education">Education</a>
-      <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" target="_blank" rel="noopener noreferrer" data-open-resume>Resume</a>
+      <div class="mobile-resume-row">
+        <span>Resume</span>
+        <div class="mobile-resume-actions">
+          <button type="button" class="resume-hover-action" data-open-resume>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            View
+          </button>
+          <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="resume-hover-action">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download
+          </a>
+        </div>
+      </div>
       <a href="#contact">Contact</a>
     </div>
   </header>
@@ -77,15 +115,34 @@
 
           <div class="hero-actions">
             <a href="#projects" class="btn btn-primary">View Selected Work</a>
-            <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-resume" data-open-resume>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-              </svg>
-              Resume
-            </a>
+            <div class="hero-resume-group">
+              <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" class="btn btn-secondary btn-resume" data-open-resume>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                Resume
+              </a>
+              <div class="resume-hover-menu resume-hover-menu-hero" role="menu" aria-label="Resume options">
+                <button type="button" class="resume-hover-action" data-open-resume role="menuitem" title="View Resume Full Screen">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <span>View</span>
+                </button>
+                <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="resume-hover-action" role="menuitem" title="Download Resume PDF">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Download</span>
+                </a>
+              </div>
+            </div>
             <a href="https://www.linkedin.com/in/theafnanahmed" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
               LinkedIn
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -508,56 +565,45 @@
     </div>
   </div>
 
-  <!-- Dark-Emerald Resume PDF Showcase Modal -->
-  <div class="case-modal" id="resumeModal" role="dialog" aria-modal="true" aria-labelledby="resumeModalTitle" hidden>
-    <div class="case-backdrop" data-close-resume></div>
-    <div class="case-dialog resume-dialog">
-      <div class="case-header resume-header">
-        <div class="resume-title-wrap">
-          <span class="resume-pill mono">RESUME</span>
-          <h3 id="resumeModalTitle">Afnan Ahmed Khan</h3>
-        </div>
-        <div class="resume-toolbar">
-          <button type="button" class="resume-ctrl-btn mono" id="resumeThemeToggle" aria-pressed="true" title="Toggle Dark / Light view">
-            Dark
-          </button>
-          <div class="resume-zoom-group mono" aria-label="Resume zoom controls">
-            <button type="button" class="resume-tool-btn" id="resumeZoomOut" aria-label="Zoom out">−</button>
-            <span id="resumeZoomLabel">100%</span>
-            <button type="button" class="resume-tool-btn" id="resumeZoomIn" aria-label="Zoom in">+</button>
-          </div>
-          <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="btn btn-primary resume-dl-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            Download PDF
-          </a>
-          <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" target="_blank" rel="noopener noreferrer" class="resume-icon-btn" aria-label="Open PDF in new tab" title="Open in new tab">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17L17 7"></path>
-              <path d="M7 7h10v10"></path>
-            </svg>
-          </a>
-          <button type="button" class="resume-icon-btn" id="resumeModalClose" aria-label="Close resume viewer" data-close-resume>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
+  <!-- Full-Screen Dark-Theme Resume Showcase -->
+  <div class="resume-overlay" id="resumeModal" role="dialog" aria-modal="true" aria-labelledby="resumeModalTitle" hidden>
+    <header class="resume-topbar">
+      <div class="resume-title-wrap">
+        <span class="resume-pill mono">RESUME</span>
+        <h3 id="resumeModalTitle">Afnan Ahmed Khan</h3>
       </div>
+      <div class="resume-toolbar">
+        <button type="button" class="resume-ctrl-btn mono" id="resumeThemeToggle" aria-pressed="true" title="Switch Dark / Light mode">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span>Dark Mode</span>
+        </button>
+        <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="btn btn-primary resume-dl-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Download
+        </a>
+        <button type="button" class="resume-icon-btn" id="resumeModalClose" aria-label="Close resume viewer" data-close-resume>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-      <div class="resume-stage is-dark" id="resumeStage">
-        <div class="resume-status mono" id="resumeStatus">Rendering Resume PDF...</div>
-        <div class="resume-pages" id="resumePages"></div>
-        <div class="resume-fallback" id="resumeFallback" hidden>
-          <p class="case-summary">Direct PDF canvas preview is unavailable in offline or restricted <code>file://</code> mode.</p>
-          <div class="resume-fallback-actions">
-            <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Open Resume PDF</a>
-            <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="btn btn-secondary">Download PDF</a>
-          </div>
+    <div class="resume-stage is-dark" id="resumeStage">
+      <div class="resume-status mono" id="resumeStatus">Loading Resume...</div>
+      <div class="resume-pages" id="resumePages"></div>
+      <div class="resume-fallback" id="resumeFallback" hidden>
+        <p class="case-summary">Browser preview requires an HTTP server (<code>http://127.0.0.1/afnan-portfolio/</code> or live domain).</p>
+        <div class="resume-fallback-actions">
+          <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" download="Afnan_Ahmed_Khan_Resume.pdf" class="btn btn-primary">Download Resume PDF</a>
+          <a href="assets/Afnan_Ahmed_Khan_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open PDF</a>
         </div>
       </div>
     </div>
