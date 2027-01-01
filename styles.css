@@ -1402,14 +1402,48 @@ a.contact-item:hover svg {
 
 /* Dark-Emerald Resume PDF Showcase Modal */
 .resume-dialog {
-  max-width: 920px;
-  padding: 22px 24px;
+  max-width: 960px;
+  height: min(88vh, 920px);
+  max-height: 90vh;
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .resume-header {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
+  padding-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.resume-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.resume-title-wrap h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.resume-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 
 .resume-toolbar {
@@ -1419,15 +1453,39 @@ a.contact-item:hover svg {
   gap: 8px;
 }
 
-.resume-zoom-group {
+.resume-ctrl-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.resume-ctrl-btn:hover,
+.resume-ctrl-btn[aria-pressed="true"] {
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--accent);
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.resume-zoom-group {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 3px 6px;
-  font-size: 12px;
+  padding: 0 5px;
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
@@ -1452,23 +1510,68 @@ a.contact-item:hover svg {
 }
 
 .resume-dl-btn {
-  padding: 7px 14px;
+  height: 32px;
+  padding: 0 13px;
   font-size: 12.5px;
   border-radius: 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.resume-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.resume-icon-btn:hover {
+  border-color: var(--border-strong);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .resume-stage {
-  margin-top: 16px;
+  margin-top: 14px;
+  flex: 1;
+  min-height: 0;
   background: #070a0f;
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px;
-  max-height: 70vh;
   overflow: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(52, 211, 153, 0.28) transparent;
+}
+
+.resume-stage::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.resume-stage::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.resume-stage::-webkit-scrollbar-thumb {
+  background: rgba(52, 211, 153, 0.26);
+  border-radius: 999px;
+}
+
+.resume-stage::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, 0.45);
 }
 
 .resume-status {

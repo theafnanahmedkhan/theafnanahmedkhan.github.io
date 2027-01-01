@@ -548,7 +548,7 @@
       resumeDark = !resumeDark;
       resumeStage.classList.toggle('is-dark', resumeDark);
       resumeThemeToggle.setAttribute('aria-pressed', String(resumeDark));
-      resumeThemeToggle.textContent = resumeDark ? 'Dark Theme' : 'Paper View';
+      resumeThemeToggle.textContent = resumeDark ? 'Dark' : 'Light';
     });
   }
 
