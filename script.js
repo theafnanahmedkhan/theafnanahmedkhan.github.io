@@ -416,4 +416,172 @@
       }
     });
   }
+
+  // Dark-Emerald Resume PDF Showcase Modal (PDF.js Canvas Viewer)
+  var RESUME_PDF_URL = 'assets/Afnan_Ahmed_Khan_Resume.pdf';
+  var PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  var resumeModal = document.getElementById('resumeModal');
+  var resumeClose = document.getElementById('resumeModalClose');
+  var resumeStage = document.getElementById('resumeStage');
+  var resumePages = document.getElementById('resumePages');
+  var resumeStatus = document.getElementById('resumeStatus');
+  var resumeFallback = document.getElementById('resumeFallback');
+  var resumeThemeToggle = document.getElementById('resumeThemeToggle');
+  var resumeZoomOut = document.getElementById('resumeZoomOut');
+  var resumeZoomIn = document.getElementById('resumeZoomIn');
+  var resumeZoomLabel = document.getElementById('resumeZoomLabel');
+
+  var resumeLastFocus = null;
+  var resumeZoom = 1;
+  var resumeDark = true;
+  var resumeDoc = null;
+  var pdfJsPromise = null;
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+      return Promise.resolve(window.pdfjsLib);
+    }
+    if (pdfJsPromise) return pdfJsPromise;
+
+    pdfJsPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = PDFJS_CDN;
+      s.async = true;
+      s.onload = function () {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+          resolve(window.pdfjsLib);
+        } else {
+          reject(new Error('PDF.js unavailable'));
+        }
+      };
+      s.onerror = function () {
+        reject(new Error('Failed to load PDF.js'));
+      };
+      document.head.appendChild(s);
+    });
+    return pdfJsPromise;
+  }
+
+  function renderResumePages() {
+    if (!resumeDoc || !resumePages || !resumeStage) return Promise.resolve();
+    var containerWidth = Math.max(280, resumeStage.clientWidth - 44);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    resumePages.textContent = '';
+
+    var chain = Promise.resolve();
+    for (var p = 1; p <= resumeDoc.numPages; p++) {
+      (function (pageNum) {
+        chain = chain.then(function () {
+          return resumeDoc.getPage(pageNum).then(function (page) {
+            var baseVp = page.getViewport({ scale: 1 });
+            var fitScale = Math.min(1.45, containerWidth / baseVp.width);
+            var cssScale = fitScale * resumeZoom;
+            var viewport = page.getViewport({ scale: cssScale * dpr });
+
+            var canvas = document.createElement('canvas');
+            canvas.className = 'resume-page-canvas';
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
+            canvas.style.width = Math.floor(viewport.width / dpr) + 'px';
+            resumePages.appendChild(canvas);
+
+            var ctx = canvas.getContext('2d');
+            return page.render({ canvasContext: ctx, viewport: viewport }).promise;
+          });
+        });
+      })(p);
+    }
+    return chain;
+  }
+
+  function openResumeModal() {
+    if (!resumeModal) return;
+    resumeLastFocus = document.activeElement;
+    resumeModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (resumeClose) resumeClose.focus();
+
+    if (resumeDoc) return;
+    if (resumeStatus) resumeStatus.hidden = false;
+    if (resumeFallback) resumeFallback.hidden = true;
+
+    loadPdfJs()
+      .then(function (pdfjs) {
+        return pdfjs.getDocument({ url: RESUME_PDF_URL }).promise;
+      })
+      .then(function (doc) {
+        resumeDoc = doc;
+        return renderResumePages();
+      })
+      .then(function () {
+        if (resumeStatus) resumeStatus.hidden = true;
+      })
+      .catch(function () {
+        if (resumeStatus) resumeStatus.hidden = true;
+        if (resumeFallback) resumeFallback.hidden = false;
+      });
+  }
+
+  function closeResumeModal() {
+    if (!resumeModal || resumeModal.hidden) return;
+    resumeModal.hidden = true;
+    document.body.style.overflow = '';
+    if (resumeLastFocus && typeof resumeLastFocus.focus === 'function') {
+      resumeLastFocus.focus();
+    }
+  }
+
+  document.querySelectorAll('[data-open-resume]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openResumeModal();
+    });
+  });
+
+  if (resumeThemeToggle && resumeStage) {
+    resumeThemeToggle.addEventListener('click', function () {
+      resumeDark = !resumeDark;
+      resumeStage.classList.toggle('is-dark', resumeDark);
+      resumeThemeToggle.setAttribute('aria-pressed', String(resumeDark));
+      resumeThemeToggle.textContent = resumeDark ? 'Dark Theme' : 'Paper View';
+    });
+  }
+
+  function updateResumeZoom(nextZoom) {
+    resumeZoom = clamp(nextZoom, 0.75, 1.5);
+    if (resumeZoomLabel) {
+      resumeZoomLabel.textContent = Math.round(resumeZoom * 100) + '%';
+    }
+    if (resumeDoc) {
+      renderResumePages();
+    }
+  }
+
+  if (resumeZoomIn) {
+    resumeZoomIn.addEventListener('click', function () {
+      updateResumeZoom(resumeZoom + 0.15);
+    });
+  }
+
+  if (resumeZoomOut) {
+    resumeZoomOut.addEventListener('click', function () {
+      updateResumeZoom(resumeZoom - 0.15);
+    });
+  }
+
+  if (resumeModal) {
+    resumeModal.querySelectorAll('[data-close-resume]').forEach(function (el) {
+      el.addEventListener('click', closeResumeModal);
+    });
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !resumeModal.hidden) {
+        closeResumeModal();
+      }
+    });
+  }
 })();

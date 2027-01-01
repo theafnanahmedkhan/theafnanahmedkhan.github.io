@@ -670,6 +670,10 @@ footer {
   transform: translate(2px, -2px);
 }
 
+.btn-secondary.btn-resume:hover svg {
+  transform: translateY(-1px);
+}
+
 .btn-ghost {
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
@@ -1390,6 +1394,131 @@ a.contact-item:hover svg {
 .case-badge {
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+/* Dark-Emerald Resume PDF Showcase Modal */
+.resume-dialog {
+  max-width: 920px;
+  padding: 22px 24px;
+}
+
+.resume-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.resume-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.resume-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.resume-tool-btn {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.resume-tool-btn:hover {
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--accent);
+}
+
+.resume-dl-btn {
+  padding: 7px 14px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.resume-stage {
+  margin-top: 16px;
+  background: #070a0f;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  max-height: 70vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.resume-status {
+  font-size: 12.5px;
+  color: var(--accent);
+  padding: 28px 16px;
+}
+
+.resume-status[hidden] {
+  display: none;
+}
+
+.resume-pages {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.resume-page-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+  transition: filter 0.25s ease;
+}
+
+.resume-stage.is-dark .resume-page-canvas {
+  filter: invert(0.925) hue-rotate(180deg) contrast(1.06) brightness(0.95);
+  border-color: rgba(52, 211, 153, 0.3);
+  box-shadow: none;
+}
+
+.resume-fallback {
+  text-align: center;
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.resume-fallback[hidden] {
+  display: none;
+}
+
+.resume-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 
 /* Floating Toast */
