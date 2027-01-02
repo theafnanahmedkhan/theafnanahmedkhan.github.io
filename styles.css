@@ -49,6 +49,30 @@ html {
   cursor: default;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(52, 211, 153, 0.28) #080b0f;
+}
+
+html::-webkit-scrollbar,
+.case-dialog::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+html::-webkit-scrollbar-track,
+.case-dialog::-webkit-scrollbar-track {
+  background: #080b0f;
+}
+
+html::-webkit-scrollbar-thumb,
+.case-dialog::-webkit-scrollbar-thumb {
+  background: rgba(52, 211, 153, 0.26);
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+.case-dialog::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, 0.45);
 }
 
 a[href],
@@ -240,6 +264,8 @@ footer {
   font-weight: 600;
   font-size: 15px;
   letter-spacing: -0.015em;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: opacity 0.2s ease;
 }
 
@@ -700,11 +726,14 @@ footer {
   overflow: hidden;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 11px 20px;
+  min-height: 44px;
+  padding: 10px 19px;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
   border: 1px solid transparent;
@@ -1364,6 +1393,8 @@ a.contact-item:hover svg {
   max-width: 720px;
   max-height: 90vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(52, 211, 153, 0.28) #0e141c;
   background: #0e141c;
   border: 1px solid rgba(52, 211, 153, 0.32);
   border-radius: 18px;
@@ -1634,12 +1665,17 @@ a.contact-item:hover svg {
 }
 
 .resume-dl-btn {
+  min-height: 34px;
   height: 34px;
   padding: 0 14px;
   font-size: 12.5px;
   border-radius: 8px;
   gap: 6px;
   white-space: nowrap;
+}
+
+.resume-dl-btn:hover {
+  transform: none;
 }
 
 .resume-icon-btn {
@@ -1967,7 +2003,27 @@ html.js-anim [data-reveal].is-visible {
   }
 }
 
+@media (max-width: 860px) {
+  .nav {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 680px) {
+  .hero-meta {
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    gap: 4px 8px;
+  }
+
   .hero-identity {
     gap: 14px;
     margin-bottom: 18px;
@@ -1991,16 +2047,6 @@ html.js-anim [data-reveal].is-visible {
   .section {
     padding-top: 52px;
     padding-bottom: 52px;
-  }
-
-  .nav {
-    display: none;
-  }
-
-  .menu-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .skills-grid,
@@ -2051,6 +2097,7 @@ html.js-anim [data-reveal].is-visible {
   }
 
   .resume-dl-btn {
+    min-height: 32px;
     height: 32px;
     padding: 0 11px;
     font-size: 12px;
@@ -2065,6 +2112,36 @@ html.js-anim [data-reveal].is-visible {
 @media (max-width: 480px) {
   .resume-ctrl-btn span {
     display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .hero-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .tag-row span {
+    font-size: 11px;
+    padding: 3px 7px;
+  }
+
+  .contact-item {
+    font-size: 13px;
+    padding: 11px 13px;
+  }
+
+  .resume-topbar {
+    padding: 9px 12px;
+  }
+
+  .resume-title-wrap {
+    display: none;
+  }
+
+  .resume-toolbar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
   }
 }
 

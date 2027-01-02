@@ -996,7 +996,12 @@
     document.body.style.overflow = 'hidden';
     if (resumeClose) resumeClose.focus();
 
-    if (resumeDoc && resumePages && resumePages.children.length) return;
+    if (resumeDoc && resumePages && resumePages.children.length) {
+      if (resumeStage && Math.abs(resumeStage.clientWidth - lastResumeStageWidth) > 12) {
+        renderResumePages();
+      }
+      return;
+    }
     if (resumeStatus) resumeStatus.hidden = false;
     if (resumeFallback) resumeFallback.hidden = true;
 
