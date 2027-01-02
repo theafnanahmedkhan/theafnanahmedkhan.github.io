@@ -417,10 +417,12 @@
     });
   }
 
-  // Full-Screen Dark-Theme Resume Showcase (PDF.js Canvas Viewer)
+  // Full-Screen Dark-Theme Resume Showcase (PDF.js Canvas Viewer + Auto-Hyperlink Engine)
   var RESUME_PDF_URL = 'assets/Afnan_Ahmed_Khan_Resume.pdf';
+  var RESUME_FILENAME = 'Afnan_Ahmed_Khan_Resume.pdf';
   var PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var PDFLIB_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
 
   var resumeModal = document.getElementById('resumeModal');
   var resumeClose = document.getElementById('resumeModalClose');
@@ -433,33 +435,349 @@
   var resumeLastFocus = null;
   var resumeDark = true;
   var resumeDoc = null;
+  var resumeDocPromise = null;
+  var resumeLinksPromise = null;
+  var annotatedPdfPromise = null;
+  var annotatedPdfUrl = null;
+  var isDownloadingResume = false;
   var pdfJsPromise = null;
+  var pdfLibPromise = null;
 
-  function loadPdfJs() {
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-      return Promise.resolve(window.pdfjsLib);
+  var WEB_TLD_LIST = 'com|org|net|io|ai|dev|app|in|co|edu|gov|me|info|biz|tech|xyz|cloud|site|online|store|live|pro|agency|studio|uk|us|ca|de|au|fr|sg|co\\.in|org\\.in|ac\\.in|co\\.uk';
+  var BARE_DOMAIN_RE = new RegExp(
+    '(^|[^A-Za-z0-9@._-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:' +
+      WEB_TLD_LIST +
+      '))(?::\\d{2,5})?(?:\\/[^\\s<>()\\[\\]{}"\'`]*)?',
+    'gi'
+  );
+  var EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  var URL_RE = /(?:https?:\/\/|www\.)[^\s<>()[\]{}"'`]+/gi;
+  var PHONE_RE = /(^|[^\dA-Za-z+])(\+?\d{1,3}[\s.-]?(?:\(?\d{2,5}\)?[\s.-]?){1,4}\d{3,6})(?=[^\dA-Za-z]|$)/g;
+
+  function loadScriptOnce(url, globalCheck, beforeResolve) {
+    if (globalCheck()) {
+      if (beforeResolve) beforeResolve();
+      return Promise.resolve(globalCheck());
     }
-    if (pdfJsPromise) return pdfJsPromise;
-
-    pdfJsPromise = new Promise(function (resolve, reject) {
+    return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = PDFJS_CDN;
+      s.src = url;
       s.async = true;
       s.onload = function () {
-        if (window.pdfjsLib) {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-          resolve(window.pdfjsLib);
+        var lib = globalCheck();
+        if (lib) {
+          if (beforeResolve) beforeResolve();
+          resolve(lib);
         } else {
-          reject(new Error('PDF.js unavailable'));
+          reject(new Error('Library unavailable: ' + url));
         }
       };
       s.onerror = function () {
-        reject(new Error('Failed to load PDF.js'));
+        reject(new Error('Failed to load: ' + url));
       };
       document.head.appendChild(s);
     });
+  }
+
+  function loadPdfJs() {
+    if (!pdfJsPromise) {
+      pdfJsPromise = loadScriptOnce(
+        PDFJS_CDN,
+        function () {
+          return window.pdfjsLib;
+        },
+        function () {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        }
+      ).catch(function (err) {
+        pdfJsPromise = null;
+        throw err;
+      });
+    }
     return pdfJsPromise;
+  }
+
+  function loadPdfLib() {
+    if (!pdfLibPromise) {
+      pdfLibPromise = loadScriptOnce(PDFLIB_CDN, function () {
+        return window.PDFLib;
+      }).catch(function (err) {
+        pdfLibPromise = null;
+        throw err;
+      });
+    }
+    return pdfLibPromise;
+  }
+
+  function isSafeHref(url) {
+    return /^(https?:|mailto:|tel:)/i.test(String(url || '').trim());
+  }
+
+  function charWidthWeight(ch) {
+    if (ch === ' ') return 0.45;
+    if ('ilI1|!.,:;\'`'.indexOf(ch) !== -1) return 0.45;
+    if ('fjrt()-/\\'.indexOf(ch) !== -1) return 0.65;
+    if ('mwMW@#%&'.indexOf(ch) !== -1) return 1.38;
+    if (ch >= 'A' && ch <= 'Z') return 1.15;
+    return 0.95;
+  }
+
+  function buildCharOffsets(str) {
+    var cum = [0];
+    var total = 0;
+    for (var i = 0; i < str.length; i++) {
+      total += charWidthWeight(str.charAt(i));
+      cum.push(total);
+    }
+    return { cum: cum, total: total || 1 };
+  }
+
+  function trimTrailingPunctuation(text) {
+    return text.replace(/[.,;:!?)\]}]+$/, '');
+  }
+
+  function rangesOverlap(claimed, start, end) {
+    for (var i = 0; i < claimed.length; i++) {
+      if (start < claimed[i][1] && end > claimed[i][0]) return true;
+    }
+    return false;
+  }
+
+  function rectsOverlap(a, b) {
+    var ax1 = Math.min(a[0], a[2]);
+    var ay1 = Math.min(a[1], a[3]);
+    var ax2 = Math.max(a[0], a[2]);
+    var ay2 = Math.max(a[1], a[3]);
+    var bx1 = Math.min(b[0], b[2]);
+    var by1 = Math.min(b[1], b[3]);
+    var bx2 = Math.max(b[0], b[2]);
+    var by2 = Math.max(b[1], b[3]);
+    var ix = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
+    var iy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
+    var inter = ix * iy;
+    if (inter <= 0) return false;
+    var minArea = Math.min((ax2 - ax1) * (ay2 - ay1), (bx2 - bx1) * (by2 - by1));
+    return minArea > 0 && inter / minArea > 0.35;
+  }
+
+  function extractMatchesFromLine(lineText) {
+    var matches = [];
+    var claimed = [];
+    var m;
+
+    EMAIL_RE.lastIndex = 0;
+    while ((m = EMAIL_RE.exec(lineText)) !== null) {
+      var emailRaw = trimTrailingPunctuation(m[0]);
+      if (!emailRaw) continue;
+      var eStart = m.index;
+      var eEnd = eStart + emailRaw.length;
+      if (!rangesOverlap(claimed, eStart, eEnd)) {
+        claimed.push([eStart, eEnd]);
+        matches.push({ start: eStart, end: eEnd, url: 'mailto:' + emailRaw, label: emailRaw, kind: 'email' });
+      }
+    }
+
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(lineText)) !== null) {
+      var urlRaw = trimTrailingPunctuation(m[0]);
+      if (!urlRaw) continue;
+      var uStart = m.index;
+      var uEnd = uStart + urlRaw.length;
+      if (!rangesOverlap(claimed, uStart, uEnd)) {
+        claimed.push([uStart, uEnd]);
+        var fullUrl = /^www\./i.test(urlRaw) ? 'https://' + urlRaw : urlRaw;
+        if (isSafeHref(fullUrl)) {
+          matches.push({ start: uStart, end: uEnd, url: fullUrl, label: urlRaw, kind: 'url' });
+        }
+      }
+    }
+
+    BARE_DOMAIN_RE.lastIndex = 0;
+    while ((m = BARE_DOMAIN_RE.exec(lineText)) !== null) {
+      var prefixLen = m[1] ? m[1].length : 0;
+      var dRaw = trimTrailingPunctuation(m[0].slice(prefixLen));
+      if (!dRaw || dRaw.indexOf('.') === -1) continue;
+      var dStart = m.index + prefixLen;
+      var dEnd = dStart + dRaw.length;
+      if (!rangesOverlap(claimed, dStart, dEnd)) {
+        claimed.push([dStart, dEnd]);
+        matches.push({ start: dStart, end: dEnd, url: 'https://' + dRaw, label: dRaw, kind: 'url' });
+      }
+    }
+
+    PHONE_RE.lastIndex = 0;
+    while ((m = PHONE_RE.exec(lineText)) !== null) {
+      var pPrefix = m[1] ? m[1].length : 0;
+      var pRaw = m[2] ? m[2].trim() : '';
+      if (!pRaw) continue;
+      var digits = pRaw.replace(/[^\d]/g, '');
+      if (digits.length < 10 || digits.length > 15) continue;
+      var pStart = m.index + pPrefix;
+      var pEnd = pStart + pRaw.length;
+      if (!rangesOverlap(claimed, pStart, pEnd)) {
+        claimed.push([pStart, pEnd]);
+        var telHref = 'tel:' + (pRaw.charAt(0) === '+' ? '+' : '') + digits;
+        matches.push({ start: pStart, end: pEnd, url: telHref, label: pRaw, kind: 'tel' });
+      }
+    }
+
+    return matches;
+  }
+
+  function detectPageLinks(page) {
+    return Promise.all([page.getAnnotations(), page.getTextContent()]).then(function (results) {
+      var annotations = results[0] || [];
+      var textContent = results[1] || { items: [] };
+
+      var existingLinks = [];
+      annotations.forEach(function (ann) {
+        if (ann.subtype === 'Link') {
+          var href = ann.url || ann.unsafeUrl;
+          if (href && isSafeHref(href) && ann.rect && ann.rect.length === 4) {
+            existingLinks.push({ rect: ann.rect, url: href, label: href, isExisting: true });
+          }
+        }
+      });
+
+      // Group text items into visual lines in PDF user-space
+      var rawItems = [];
+      (textContent.items || []).forEach(function (item) {
+        if (!item.str || !item.transform) return;
+        if (item.str.trim() === '' && !item.width) return;
+        var h = item.height > 0 ? item.height : Math.hypot(item.transform[2], item.transform[3]) || Math.hypot(item.transform[0], item.transform[1]) || 10;
+        rawItems.push({
+          str: item.str,
+          tx: item.transform[4],
+          ty: item.transform[5],
+          width: item.width || 0,
+          height: h
+        });
+      });
+
+      var lines = [];
+      rawItems.forEach(function (item) {
+        var targetLine = null;
+        for (var i = 0; i < lines.length; i++) {
+          var tol = Math.max(2.5, Math.max(lines[i].height, item.height) * 0.45);
+          if (Math.abs(item.ty - lines[i].y) <= tol) {
+            targetLine = lines[i];
+            break;
+          }
+        }
+        if (!targetLine) {
+          targetLine = { y: item.ty, height: item.height, items: [] };
+          lines.push(targetLine);
+        } else {
+          targetLine.height = Math.max(targetLine.height, item.height);
+        }
+        targetLine.items.push(item);
+      });
+
+      var detectedLinks = [];
+      lines.forEach(function (line) {
+        line.items.sort(function (a, b) {
+          return a.tx - b.tx;
+        });
+
+        var lineStr = '';
+        var segments = [];
+        for (var i = 0; i < line.items.length; i++) {
+          var cur = line.items[i];
+          if (i > 0) {
+            var prev = line.items[i - 1];
+            var gap = cur.tx - (prev.tx + prev.width);
+            var spaceThresh = Math.max(1.5, Math.min(prev.height, cur.height) * 0.22);
+            if (gap > spaceThresh && !/\s$/.test(prev.str) && !/^\s/.test(cur.str)) {
+              lineStr += ' ';
+            }
+          }
+          var segStart = lineStr.length;
+          lineStr += cur.str;
+          segments.push({
+            start: segStart,
+            end: lineStr.length,
+            item: cur,
+            offsets: buildCharOffsets(cur.str)
+          });
+        }
+
+        var lineMatches = extractMatchesFromLine(lineStr);
+        lineMatches.forEach(function (match) {
+          var minX = Infinity;
+          var maxX = -Infinity;
+          var minY = Infinity;
+          var maxY = -Infinity;
+
+          segments.forEach(function (seg) {
+            if (match.end <= seg.start || match.start >= seg.end) return;
+            var localStart = Math.max(0, match.start - seg.start);
+            var localEnd = Math.min(seg.item.str.length, match.end - seg.start);
+            var xStart = seg.item.tx + seg.item.width * (seg.offsets.cum[localStart] / seg.offsets.total);
+            var xEnd = seg.item.tx + seg.item.width * (seg.offsets.cum[localEnd] / seg.offsets.total);
+            var yBottom = seg.item.ty - seg.item.height * 0.22;
+            var yTop = seg.item.ty + seg.item.height * 0.94;
+
+            minX = Math.min(minX, xStart);
+            maxX = Math.max(maxX, xEnd);
+            minY = Math.min(minY, yBottom);
+            maxY = Math.max(maxY, yTop);
+          });
+
+          if (!isFinite(minX) || maxX <= minX) return;
+          var rect = [minX - 1.5, minY, maxX + 1.5, maxY];
+
+          var duplicate = existingLinks.some(function (ex) {
+            return rectsOverlap(ex.rect, rect);
+          });
+          if (!duplicate) {
+            detectedLinks.push({ rect: rect, url: match.url, label: match.label, kind: match.kind, isExisting: false });
+          }
+        });
+      });
+
+      return {
+        existingLinks: existingLinks,
+        detectedLinks: detectedLinks,
+        allLinks: existingLinks.concat(detectedLinks)
+      };
+    });
+  }
+
+  function getResumeDoc() {
+    if (resumeDoc) return Promise.resolve(resumeDoc);
+    if (!resumeDocPromise) {
+      resumeDocPromise = loadPdfJs()
+        .then(function (pdfjs) {
+          return pdfjs.getDocument({ url: RESUME_PDF_URL }).promise;
+        })
+        .then(function (doc) {
+          resumeDoc = doc;
+          return doc;
+        })
+        .catch(function (err) {
+          resumeDocPromise = null;
+          throw err;
+        });
+    }
+    return resumeDocPromise;
+  }
+
+  function getResumeLinks() {
+    if (!resumeLinksPromise) {
+      resumeLinksPromise = getResumeDoc()
+        .then(function (doc) {
+          var pageTasks = [];
+          for (var p = 1; p <= doc.numPages; p++) {
+            pageTasks.push(doc.getPage(p).then(detectPageLinks));
+          }
+          return Promise.all(pageTasks);
+        })
+        .catch(function (err) {
+          resumeLinksPromise = null;
+          throw err;
+        });
+    }
+    return resumeLinksPromise;
   }
 
   function renderResumePages() {
@@ -468,29 +786,130 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     resumePages.textContent = '';
 
-    var chain = Promise.resolve();
-    for (var p = 1; p <= resumeDoc.numPages; p++) {
-      (function (pageNum) {
-        chain = chain.then(function () {
-          return resumeDoc.getPage(pageNum).then(function (page) {
-            var baseVp = page.getViewport({ scale: 1 });
-            var cssScale = readerWidth / baseVp.width;
-            var viewport = page.getViewport({ scale: cssScale * dpr });
+    return getResumeLinks().then(function (pageLinkSets) {
+      var chain = Promise.resolve();
+      for (var p = 1; p <= resumeDoc.numPages; p++) {
+        (function (pageNum) {
+          chain = chain.then(function () {
+            return resumeDoc.getPage(pageNum).then(function (page) {
+              var baseVp = page.getViewport({ scale: 1 });
+              var cssScale = readerWidth / baseVp.width;
+              var displayVp = page.getViewport({ scale: cssScale });
+              var viewport = page.getViewport({ scale: cssScale * dpr });
 
-            var canvas = document.createElement('canvas');
-            canvas.className = 'resume-page-canvas';
-            canvas.width = Math.floor(viewport.width);
-            canvas.height = Math.floor(viewport.height);
-            canvas.style.width = Math.floor(viewport.width / dpr) + 'px';
-            resumePages.appendChild(canvas);
+              var wrap = document.createElement('div');
+              wrap.className = 'resume-page-wrap';
+              wrap.style.width = Math.floor(displayVp.width) + 'px';
 
-            var ctx = canvas.getContext('2d');
-            return page.render({ canvasContext: ctx, viewport: viewport }).promise;
+              var canvas = document.createElement('canvas');
+              canvas.className = 'resume-page-canvas';
+              canvas.width = Math.floor(viewport.width);
+              canvas.height = Math.floor(viewport.height);
+
+              var linkLayer = document.createElement('div');
+              linkLayer.className = 'resume-link-layer';
+
+              var links = (pageLinkSets[pageNum - 1] && pageLinkSets[pageNum - 1].allLinks) || [];
+              links.forEach(function (lnk) {
+                var vpRect = displayVp.convertToViewportRectangle(lnk.rect);
+                var leftPx = Math.min(vpRect[0], vpRect[2]);
+                var rightPx = Math.max(vpRect[0], vpRect[2]);
+                var topPx = Math.min(vpRect[1], vpRect[3]);
+                var bottomPx = Math.max(vpRect[1], vpRect[3]);
+
+                var a = document.createElement('a');
+                a.className = 'resume-hotspot';
+                a.href = lnk.url;
+                a.title = lnk.url;
+                a.setAttribute('aria-label', 'Open ' + (lnk.label || lnk.url));
+                if (/^https?:/i.test(lnk.url)) {
+                  a.target = '_blank';
+                  a.rel = 'noopener noreferrer';
+                }
+                a.style.left = ((leftPx / displayVp.width) * 100).toFixed(4) + '%';
+                a.style.top = ((topPx / displayVp.height) * 100).toFixed(4) + '%';
+                a.style.width = (((rightPx - leftPx) / displayVp.width) * 100).toFixed(4) + '%';
+                a.style.height = (((bottomPx - topPx) / displayVp.height) * 100).toFixed(4) + '%';
+                linkLayer.appendChild(a);
+              });
+
+              wrap.appendChild(canvas);
+              wrap.appendChild(linkLayer);
+              resumePages.appendChild(wrap);
+
+              var ctx = canvas.getContext('2d');
+              return page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            });
           });
+        })(p);
+      }
+      return chain;
+    });
+  }
+
+  function buildAnnotatedPdfUrl() {
+    if (annotatedPdfUrl) return Promise.resolve(annotatedPdfUrl);
+    if (annotatedPdfPromise) return annotatedPdfPromise;
+
+    annotatedPdfPromise = Promise.all([
+      fetch(RESUME_PDF_URL).then(function (res) {
+        if (!res.ok) throw new Error('Failed to fetch resume PDF');
+        return res.arrayBuffer();
+      }),
+      getResumeLinks(),
+      loadPdfLib()
+    ])
+      .then(function (results) {
+        var pdfBytes = results[0];
+        var pageLinkSets = results[1];
+        var PDFLib = results[2];
+
+        return PDFLib.PDFDocument.load(pdfBytes).then(function (pdfDoc) {
+          var pages = pdfDoc.getPages();
+          pageLinkSets.forEach(function (linkSet, idx) {
+            var pdfPage = pages[idx];
+            if (!pdfPage || !linkSet || !linkSet.detectedLinks.length) return;
+            linkSet.detectedLinks.forEach(function (lnk) {
+              var annot = pdfDoc.context.obj({
+                Type: 'Annot',
+                Subtype: 'Link',
+                Rect: [lnk.rect[0], lnk.rect[1], lnk.rect[2], lnk.rect[3]],
+                Border: [0, 0, 0],
+                A: {
+                  Type: 'Action',
+                  S: 'URI',
+                  URI: PDFLib.PDFString.of(lnk.url)
+                }
+              });
+              var annotRef = pdfDoc.context.register(annot);
+              pdfPage.node.addAnnot(annotRef);
+            });
+          });
+
+          return pdfDoc.save();
         });
-      })(p);
-    }
-    return chain;
+      })
+      .then(function (savedBytes) {
+        var blob = new Blob([savedBytes], { type: 'application/pdf' });
+        annotatedPdfUrl = URL.createObjectURL(blob);
+        return annotatedPdfUrl;
+      })
+      .catch(function (err) {
+        annotatedPdfPromise = null;
+        throw err;
+      });
+
+    return annotatedPdfPromise;
+  }
+
+  function triggerBlobDownload(href) {
+    var a = document.createElement('a');
+    a.href = href;
+    a.download = RESUME_FILENAME;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   function openResumeModal() {
@@ -500,16 +919,12 @@
     document.body.style.overflow = 'hidden';
     if (resumeClose) resumeClose.focus();
 
-    if (resumeDoc) return;
+    if (resumeDoc && resumePages && resumePages.children.length) return;
     if (resumeStatus) resumeStatus.hidden = false;
     if (resumeFallback) resumeFallback.hidden = true;
 
-    loadPdfJs()
-      .then(function (pdfjs) {
-        return pdfjs.getDocument({ url: RESUME_PDF_URL }).promise;
-      })
-      .then(function (doc) {
-        resumeDoc = doc;
+    getResumeDoc()
+      .then(function () {
         return renderResumePages();
       })
       .then(function () {
@@ -539,6 +954,33 @@
         if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
       }
       openResumeModal();
+    });
+  });
+
+  document.querySelectorAll('a[download="' + RESUME_FILENAME + '"]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      if (window.location.protocol === 'file:' || el.dataset.bypassAnnotator === '1') {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (isDownloadingResume) return;
+
+      isDownloadingResume = true;
+      showToast('Embedding active hyperlinks into PDF...');
+      buildAnnotatedPdfUrl()
+        .then(function (blobUrl) {
+          triggerBlobDownload(blobUrl);
+          showToast('Downloaded resume with clickable links');
+        })
+        .catch(function () {
+          el.dataset.bypassAnnotator = '1';
+          el.click();
+          delete el.dataset.bypassAnnotator;
+        })
+        .finally(function () {
+          isDownloadingResume = false;
+        });
     });
   });
 

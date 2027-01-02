@@ -1667,20 +1667,69 @@ a.contact-item:hover svg {
   gap: 20px;
 }
 
-.resume-page-canvas {
-  display: block;
+.resume-page-wrap {
+  position: relative;
   max-width: 100%;
-  height: auto;
   border-radius: 10px;
+  overflow: hidden;
   border: 1px solid rgba(52, 211, 153, 0.22);
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.resume-stage.is-dark .resume-page-wrap {
+  border-color: rgba(52, 211, 153, 0.3);
+  box-shadow: none;
+}
+
+.resume-page-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
   transition: filter 0.25s ease;
 }
 
 .resume-stage.is-dark .resume-page-canvas {
   filter: invert(0.925) hue-rotate(180deg) contrast(1.06) brightness(0.95);
-  border-color: rgba(52, 211, 153, 0.3);
-  box-shadow: none;
+}
+
+.resume-link-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.resume-hotspot {
+  position: absolute;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 3px;
+  text-decoration: none;
+  border-bottom: 1.5px dashed rgba(5, 150, 105, 0.5);
+  background: rgba(5, 150, 105, 0.04);
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.resume-hotspot:hover,
+.resume-hotspot:focus-visible {
+  background: rgba(5, 150, 105, 0.15);
+  border-bottom: 1.5px solid #059669;
+  box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.28);
+  outline: none;
+}
+
+.resume-stage.is-dark .resume-hotspot {
+  border-bottom-color: rgba(52, 211, 153, 0.45);
+  background: rgba(52, 211, 153, 0.05);
+}
+
+.resume-stage.is-dark .resume-hotspot:hover,
+.resume-stage.is-dark .resume-hotspot:focus-visible {
+  background: rgba(52, 211, 153, 0.18);
+  border-bottom: 1.5px solid #34d399;
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.34);
 }
 
 .resume-fallback {
@@ -1708,7 +1757,7 @@ a.contact-item:hover svg {
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 95;
+  z-index: 120;
   background: rgba(12, 20, 26, 0.94);
   color: var(--accent);
   border: 1px solid rgba(52, 211, 153, 0.35);
