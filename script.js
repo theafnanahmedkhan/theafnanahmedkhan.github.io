@@ -327,6 +327,31 @@
   var caseClose = document.getElementById('caseModalClose');
   var lastFocusedEl = null;
 
+  function trapModalFocus(modalEl, e) {
+    if (!modalEl || modalEl.hidden || e.key !== 'Tab') return;
+    var focusables = Array.prototype.slice
+      .call(
+        modalEl.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      )
+      .filter(function (el) {
+        return !el.hidden && el.offsetParent !== null;
+      });
+    if (!focusables.length) return;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !modalEl.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !modalEl.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   function openCaseStudy(key) {
     var data = CASE_STUDIES[key];
     if (!data || !caseModal) return;
@@ -411,8 +436,11 @@
       el.addEventListener('click', closeCaseStudy);
     });
     window.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !caseModal.hidden) {
+      if (caseModal.hidden) return;
+      if (e.key === 'Escape') {
         closeCaseStudy();
+      } else {
+        trapModalFocus(caseModal, e);
       }
     });
   }
@@ -431,9 +459,20 @@
   var resumeStatus = document.getElementById('resumeStatus');
   var resumeFallback = document.getElementById('resumeFallback');
   var resumeThemeToggle = document.getElementById('resumeThemeToggle');
+  var resumeZoomOut = document.getElementById('resumeZoomOut');
+  var resumeZoomReset = document.getElementById('resumeZoomReset');
+  var resumeZoomIn = document.getElementById('resumeZoomIn');
+
+  var RESUME_ZOOM_MIN = 0.7;
+  var RESUME_ZOOM_MAX = 1.75;
+  var RESUME_ZOOM_STEP = 0.15;
 
   var resumeLastFocus = null;
   var resumeDark = true;
+  var resumeZoom = 1;
+  var resumeRenderSeq = 0;
+  var lastResumeStageWidth = 0;
+  var resizeResumeTimer = null;
   var resumeDoc = null;
   var resumeDocPromise = null;
   var resumeLinksPromise = null;
@@ -780,18 +819,40 @@
     return resumeLinksPromise;
   }
 
+  function updateZoomControls() {
+    var pct = Math.round(resumeZoom * 100);
+    if (resumeZoomReset) {
+      resumeZoomReset.textContent = pct + '%';
+    }
+    if (resumeZoomOut) {
+      resumeZoomOut.disabled = resumeZoom <= RESUME_ZOOM_MIN + 0.01;
+    }
+    if (resumeZoomIn) {
+      resumeZoomIn.disabled = resumeZoom >= RESUME_ZOOM_MAX - 0.01;
+    }
+  }
+
   function renderResumePages() {
     if (!resumeDoc || !resumePages || !resumeStage) return Promise.resolve();
-    var readerWidth = Math.min(840, Math.max(280, resumeStage.clientWidth - 40));
+    var seq = ++resumeRenderSeq;
+    var baseWidth = Math.min(840, Math.max(280, resumeStage.clientWidth - 40));
+    var readerWidth = baseWidth * resumeZoom;
     var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    resumePages.textContent = '';
+    lastResumeStageWidth = resumeStage.clientWidth;
+
+    var prevMaxY = Math.max(1, resumeStage.scrollHeight - resumeStage.clientHeight);
+    var scrollRatioY = resumeStage.scrollTop / prevMaxY;
+    var frag = document.createDocumentFragment();
 
     return getResumeLinks().then(function (pageLinkSets) {
+      if (seq !== resumeRenderSeq) return;
       var chain = Promise.resolve();
       for (var p = 1; p <= resumeDoc.numPages; p++) {
         (function (pageNum) {
           chain = chain.then(function () {
+            if (seq !== resumeRenderSeq) return;
             return resumeDoc.getPage(pageNum).then(function (page) {
+              if (seq !== resumeRenderSeq) return;
               var baseVp = page.getViewport({ scale: 1 });
               var cssScale = readerWidth / baseVp.width;
               var displayVp = page.getViewport({ scale: cssScale });
@@ -835,7 +896,7 @@
 
               wrap.appendChild(canvas);
               wrap.appendChild(linkLayer);
-              resumePages.appendChild(wrap);
+              frag.appendChild(wrap);
 
               var ctx = canvas.getContext('2d');
               return page.render({ canvasContext: ctx, viewport: viewport }).promise;
@@ -843,8 +904,24 @@
           });
         })(p);
       }
-      return chain;
+      return chain.then(function () {
+        if (seq !== resumeRenderSeq) return;
+        resumePages.textContent = '';
+        resumePages.appendChild(frag);
+        if (scrollRatioY > 0) {
+          var nextMaxY = Math.max(0, resumeStage.scrollHeight - resumeStage.clientHeight);
+          resumeStage.scrollTop = nextMaxY * scrollRatioY;
+        }
+      });
     });
+  }
+
+  function setResumeZoom(nextZoom) {
+    resumeZoom = Math.round(clamp(nextZoom, RESUME_ZOOM_MIN, RESUME_ZOOM_MAX) * 100) / 100;
+    updateZoomControls();
+    if (resumeDoc && resumeModal && !resumeModal.hidden) {
+      renderResumePages();
+    }
   }
 
   function buildAnnotatedPdfUrl() {
@@ -984,6 +1061,26 @@
     });
   });
 
+  updateZoomControls();
+
+  if (resumeZoomOut) {
+    resumeZoomOut.addEventListener('click', function () {
+      setResumeZoom(resumeZoom - RESUME_ZOOM_STEP);
+    });
+  }
+
+  if (resumeZoomIn) {
+    resumeZoomIn.addEventListener('click', function () {
+      setResumeZoom(resumeZoom + RESUME_ZOOM_STEP);
+    });
+  }
+
+  if (resumeZoomReset) {
+    resumeZoomReset.addEventListener('click', function () {
+      setResumeZoom(1);
+    });
+  }
+
   if (resumeThemeToggle && resumeStage) {
     var themeLabel = resumeThemeToggle.querySelector('span');
     resumeThemeToggle.addEventListener('click', function () {
@@ -996,13 +1093,30 @@
     });
   }
 
+  window.addEventListener(
+    'resize',
+    function () {
+      if (!resumeModal || resumeModal.hidden || !resumeDoc || !resumeStage) return;
+      clearTimeout(resizeResumeTimer);
+      resizeResumeTimer = setTimeout(function () {
+        if (Math.abs(resumeStage.clientWidth - lastResumeStageWidth) > 12) {
+          renderResumePages();
+        }
+      }, 180);
+    },
+    { passive: true }
+  );
+
   if (resumeModal) {
     resumeModal.querySelectorAll('[data-close-resume]').forEach(function (el) {
       el.addEventListener('click', closeResumeModal);
     });
     window.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !resumeModal.hidden) {
+      if (resumeModal.hidden) return;
+      if (e.key === 'Escape') {
         closeResumeModal();
+      } else {
+        trapModalFocus(resumeModal, e);
       }
     });
   }
